@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (matches Firebase Auth UID)
+    // Fields:
+    //   - username: string (required, 3-20 chars) - The unique username
+    //   - createdAt: timestamp (required) - When the user was created
+    //
+    // Collection: sessions
+    // Document ID: {sessionId}
+    // Fields:
+    //   - userId: string (required) - The ID of the user who owns this session
+    //   - title: string (required, < 100 chars) - The title of the session
+    //   - createdAt: timestamp (required) - When the session was created
+    //   - updatedAt: timestamp (required) - When the session was last updated
+    //
+    // Collection: sessions/{sessionId}/messages
+    // Document ID: {messageId}
+    // Fields:
+    //   - sessionId: string (required) - The ID of the session
+    //   - role: string (required, enum: ['user', 'model']) - Sender role
+    //   - text: string (required, < 5000 chars) - Message content
+    //   - createdAt: timestamp (required) - When the message was sent
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUsername(username) {
+      return username is string && username.size() >= 3 && username.size() <= 20;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "gamaoliveiracruzjuliana@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['username', 'createdAt']) &&
+             hasOnlyAllowedFields(['username', 'createdAt', 'role']) &&
+             isValidUsername(data.username) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return hasRequiredFields(['userId', 'title', 'createdAt', 'updatedAt']) &&
+             hasOnlyAllowedFields(['userId', 'title', 'createdAt', 'updatedAt']) &&
+             data.userId is string &&
+             data.title is string && data.title.size() < 100 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return hasRequiredFields(['sessionId', 'role', 'text', 'createdAt']) &&
+             hasOnlyAllowedFields(['sessionId', 'role', 'text', 'createdAt']) &&
+             data.sessionId is string &&
+             data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() < 5000 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (!('role' in request.resource.data) || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /sessions/{sessionId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidSession(request.resource.data);
+      allow update: if isDocOwner() && isValidSession(request.resource.data) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isDocOwner() || isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isDocOwner() || isAdmin(); // resource.data.userId is in parent doc
+        allow create: if isAuthenticated() && get(/databases/$(database)/documents/sessions/$(sessionId)).data.userId == request.auth.uid && isValidMessage(request.resource.data);
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

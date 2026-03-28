@@ -1,0 +1,115 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-neon-green: #00FF00;
+  --color-neon-pink: #FF00FF;
+  --color-neon-blue: #00F0FF;
+  --color-amazon-dark: #062c0b;
+  --color-amazon-leaf: #1a4d2e;
+  --color-brutal-black: #000000;
+  --color-gallery-white: #FFFFFF;
+}
+
+@layer base {
+  body {
+    @apply bg-gallery-white text-brutal-black font-sans antialiased overflow-hidden;
+  }
+}
+
+@layer utilities {
+  .brutal-border {
+    border: 2px solid var(--color-brutal-black);
+    box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+  }
+  
+  .gamer-border {
+    border: 2px solid var(--color-neon-blue);
+    box-shadow: 0 0 10px var(--color-neon-blue), inset 0 0 5px var(--color-neon-blue);
+  }
+
+  .amazon-sidebar {
+    background: linear-gradient(to bottom, var(--color-amazon-dark), var(--color-amazon-leaf));
+    position: relative;
+    overflow: hidden;
+  }
+
+  .amazon-sidebar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url('https://www.transparenttextures.com/patterns/leaf.png');
+    opacity: 0.1;
+    pointer-events: none;
+  }
+
+  .black-neon-sidebar {
+    background: #000000;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .black-neon-sidebar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 2px 2px, rgba(0, 240, 255, 0.15) 1px, transparent 0);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+  
+  .brutal-btn {
+    border: 2px solid var(--color-brutal-black);
+    box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+    @apply px-4 py-2 bg-neon-green transition-all font-bold uppercase tracking-wider;
+  }
+
+  .brutal-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+
+  .neon-text-blue {
+    text-shadow: 0 0 5px var(--color-neon-blue), 0 0 10px var(--color-neon-blue);
+  }
+}
+
+.scanline {
+  width: 100%;
+  height: 2px;
+  background: rgba(0, 240, 255, 0.1);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  pointer-events: none;
+  animation: scanline 6s linear infinite;
+}
+
+@keyframes scanline {
+  0% { top: 0; }
+  100% { top: 100%; }
+}
+
+.markdown-body p {
+  @apply mb-2 last:mb-0;
+}
+
+.markdown-body code {
+  @apply bg-black/5 px-1 rounded font-mono text-sm;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-brutal-black rounded-full;
+}
